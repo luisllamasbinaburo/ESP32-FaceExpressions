@@ -1,12 +1,12 @@
-// FaceExpression (c) 2026 Luis Llamas, www.luisllamas.es. Apache License 2.0.
+// FaceExpressions (c) 2026 Luis Llamas, www.luisllamas.es. Apache License 2.0.
 // Drive the face from a PC or another board: send a line over Serial (115200).
 //   happy          change expression (any name from the list, any case)
 //   look 0.5 -0.2  look somewhere (-1..1), "look" alone to look around again
 //   blink          blink
 //   list           print all expressions
 #include <M5Unified.h>
-#include <FaceExpression.h>
-#include <FaceExpressionM5.h>
+#include <FaceExpressions.h>
+#include <FaceExpressionsM5.h>
 
 faces::Face face;
 faces::M5Screen screen(M5.Display);

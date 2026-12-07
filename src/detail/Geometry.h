@@ -2,7 +2,7 @@
 // Internal helpers shared by the shape builder and the renderer.
 #pragma once
 
-#include "../FaceExpression.h"
+#include "../FaceExpressions.h"
 #include <math.h>
 
 namespace faces {

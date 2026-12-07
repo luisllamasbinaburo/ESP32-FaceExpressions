@@ -16,8 +16,8 @@ ctest --test-dir $build -C Release --output-on-failure
 if ($LASTEXITCODE -ne 0) { throw 'Tests failed.' }
 
 if (Test-Path $frames) { Remove-Item -Recurse -Force $frames }
-$sim = Join-Path $build 'tools/simulator/Release/faceexpression_sim.exe'
-if (!(Test-Path $sim)) { $sim = Join-Path $build 'tools/simulator/faceexpression_sim' }
+$sim = Join-Path $build 'tools/simulator/Release/faceexpressions_sim.exe'
+if (!(Test-Path $sim)) { $sim = Join-Path $build 'tools/simulator/faceexpressions_sim' }
 & $sim $frames
 if ($LASTEXITCODE -ne 0) { throw 'Simulator failed.' }
 New-Item -ItemType Directory -Force -Path $OutputDirectory | Out-Null

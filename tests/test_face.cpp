@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Luis Llamas. Licensed under the Apache License, Version 2.0.
 // Native regression tests for the animation and the renderer.
-#include <FaceExpression.h>
+#include <FaceExpressions.h>
 #include <cmath>
 #include <cstdlib>
 #include <cstring>

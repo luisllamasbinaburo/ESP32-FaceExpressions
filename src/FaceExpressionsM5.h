@@ -17,7 +17,7 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the
 #pragma once
 
 #include <M5GFX.h>
-#include "FaceExpression.h"
+#include "FaceExpressions.h"
 
 namespace faces {
 

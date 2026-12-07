@@ -1,8 +1,8 @@
-# FaceExpression
+# FaceExpressions
 
 Cute, animated faces for your robots. Eyes, brows, mouth and little effects melt from one expression into another with fluid, springy motion.
 
-<p align="center"><img src="docs/images/demo.gif" width="504" alt="FaceExpression on an M5StickC Plus, changing expressions"></p>
+<p align="center"><img src="docs/images/demo.gif" width="504" alt="FaceExpressions on an M5StickC Plus, changing expressions"></p>
 
 <p align="center">
 <img src="https://img.shields.io/badge/platform-ESP32-blue" alt="ESP32">
@@ -12,7 +12,7 @@ Cute, animated faces for your robots. Eyes, brows, mouth and little effects melt
 <img src="https://img.shields.io/badge/license-Apache--2.0-green" alt="Apache 2.0">
 </p>
 
-A face says a lot more than a pair of eyes. FaceExpression draws whole kawaii faces: round shiny eyes, `^ ^`, `> <`, hearts, stars, spirals, `x x`, open smiles, `ω` cat mouths, kisses, blush, tears, sweat drops, sleepy `z`... The point is the animation: any expression can turn into any other one, at any moment, without a single jump.
+A face says a lot more than a pair of eyes. FaceExpressions draws whole kawaii faces: round shiny eyes, `^ ^`, `> <`, hearts, stars, spirals, `x x`, open smiles, `ω` cat mouths, kisses, blush, tears, sweat drops, sleepy `z`... The point is the animation: any expression can turn into any other one, at any moment, without a single jump.
 
 ## Expressions
 
@@ -52,7 +52,7 @@ Neutral · Happy · Joy · Love · Shy · Wink · Surprised · Sad · Cry · Ang
 
 | Device | Status |
 |---|---|
-| M5StickC Plus | 🟡 compiles, not tested on hardware yet |
+| M5StickC Plus | 🟡 all examples compile (esp32 4.0.0, M5Unified 0.3.1), not tested on hardware yet |
 | Other M5Stack devices (M5Unified) | should work, not compiled or tested |
 | Any other display | use the core with your own buffer (see [Other displays](#other-displays)) |
 
@@ -62,9 +62,9 @@ The face is designed for 240 x 135 (the M5StickC Plus in landscape) and scales t
 
 1. Install the ESP32 boards: *File → Preferences → Additional boards manager URLs*: `https://espressif.github.io/arduino-esp32/package_esp32_index.json`, then *Tools → Board → Boards Manager* and install **esp32 by Espressif Systems** (compiled with 4.0.0).
 2. Install **M5Unified** from the Library Manager (compiled with 0.3.1; it brings **M5GFX** 0.3.1).
-3. Copy this folder into your `Arduino/libraries` folder as `FaceExpression` and restart the IDE.
+3. Download this repository (*Code → Download ZIP*) and add it with *Sketch → Include Library → Add .ZIP Library*, or clone it into your `Arduino/libraries` folder.
 4. Select *Tools → Board → esp32 → M5StickCPlus*.
-5. Open *File → Examples → FaceExpression → Basic* and upload.
+5. Open *File → Examples → FaceExpressions → Basic* and upload.
 
 Or from the command line, inside this folder:
 
@@ -76,8 +76,8 @@ arduino-cli compile -b esp32:esp32:m5stack_stickc_plus --library . examples/Basi
 
 ```cpp
 #include <M5Unified.h>
-#include <FaceExpression.h>
-#include <FaceExpressionM5.h>
+#include <FaceExpressions.h>
+#include <FaceExpressionsM5.h>
 
 faces::Face face;
 faces::M5Screen screen(M5.Display);
@@ -166,9 +166,8 @@ face.render(frame);
 
 ## Memory and speed
 
-- `faces::Face` uses about 5.6 KB (three poses of springs). No heap.
-- The renderer uses about 12 KB of static scratch memory.
-- `M5Screen` allocates two 240 x 135 frames (2 x 64.8 KB) in DMA memory, or one if there is not enough RAM.
+- On the M5StickC Plus the *Basic* example uses 528 KB of flash and 69 KB of static RAM, M5Unified included. The library itself takes about 39 KB of static RAM: the `Face` (5.6 KB of springs) and the renderer's scratch buffers. No heap.
+- `M5Screen` allocates two 240 x 135 frames (2 x 64.8 KB) in DMA memory at `begin()`, or one if there is not enough RAM. About 259 KB are free before that.
 - Use the *Gallery* example to see the real frame rate and render time on your device.
 
 ## Simulator
@@ -182,7 +181,7 @@ powershell -ExecutionPolicy Bypass -File tools/simulator/make_images.ps1
 It builds the library, runs the tests in [tests](tests/test_face.cpp) (frame-rate independence, rollover, interruptions, buffer bounds...) and regenerates `docs/images`. There is also a live preview window on Windows, the best way to judge the motion:
 
 ```powershell
-.\build\tools\simulator\Release\faceexpression_preview.exe
+.\build\tools\simulator\Release\faceexpressions_preview.exe
 ```
 
 Arrows: expression · Space: blink · T: theme · A: automatic tour · drag the mouse: gaze · L: look around again.
@@ -191,8 +190,8 @@ Arrows: expression · Space: blink · T: theme · A: automatic tour · drag the 
 
 ```
 src/
-  FaceExpression.h      public API
-  FaceExpressionM5.h    double-buffered DMA output for M5GFX
+  FaceExpressions.h      public API
+  FaceExpressionsM5.h    double-buffered DMA output for M5GFX
   Shapes.cpp            contours, presets, themes
   Face.cpp              springs, blinks, gaze
   Render.cpp            rasterizer and effects

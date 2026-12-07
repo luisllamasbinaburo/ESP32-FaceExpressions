@@ -22,7 +22,7 @@ static void setExpression(HWND window,int delta) {
     expression=uint8_t((expression+int(faces::Expression::Count)+delta)%int(faces::Expression::Count));
     face.setExpression(faces::Expression(expression)); lastChange=nowMs();
     std::wstring name; const char* text=faces::expressionName(faces::Expression(expression)); while(*text) name+=wchar_t(*text++);
-    const std::wstring title=L"FaceExpression | "+name+L" | arrows: expression | Space: blink | A: auto | T: theme | L: look around | mouse drag: gaze";
+    const std::wstring title=L"FaceExpressions | "+name+L" | arrows: expression | Space: blink | A: auto | T: theme | L: look around | mouse drag: gaze";
     SetWindowTextW(window,title.c_str());
 }
 static LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM key,LPARAM data) {
@@ -72,7 +72,7 @@ int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,PWSTR,int show) {
     cls.hCursor=LoadCursor(nullptr,IDC_ARROW);
     if(!RegisterClassW(&cls)) return 1;
     RECT rect={0,0,960,540}; AdjustWindowRect(&rect,WS_OVERLAPPEDWINDOW,FALSE);
-    HWND window=CreateWindowW(cls.lpszClassName,L"FaceExpression",WS_OVERLAPPEDWINDOW,CW_USEDEFAULT,CW_USEDEFAULT,
+    HWND window=CreateWindowW(cls.lpszClassName,L"FaceExpressions",WS_OVERLAPPEDWINDOW,CW_USEDEFAULT,CW_USEDEFAULT,
         rect.right-rect.left,rect.bottom-rect.top,nullptr,nullptr,instance,nullptr);
     if(!window) return 1;
     face.update(nowMs()); setExpression(window,0); SetTimer(window,1,16,nullptr);

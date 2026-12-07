@@ -1,8 +1,8 @@
-// FaceExpression (c) 2026 Luis Llamas, www.luisllamas.es. Apache License 2.0.
+// FaceExpressions (c) 2026 Luis Llamas, www.luisllamas.es. Apache License 2.0.
 // The smallest sketch: a living face. Button A: next expression. Button B: blink.
 #include <M5Unified.h>
-#include <FaceExpression.h>
-#include <FaceExpressionM5.h>
+#include <FaceExpressions.h>
+#include <FaceExpressionsM5.h>
 
 faces::Face face;
 faces::M5Screen screen(M5.Display);

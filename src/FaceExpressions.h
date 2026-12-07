@@ -9,14 +9,14 @@ Unless required by applicable law or agreed to in writing, software distributed 
 WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the License for the specific language governing permissions and limitations under the License
 ****************************************************/
 
-// FaceExpression: cute, animated faces for robots.
+// FaceExpressions: cute, animated faces for robots.
 //
 // Every eye, mouth and brow is a closed contour with the same number of points,
 // sampled the same way. Changing expression springs each point to its new place,
 // so a round eye can melt into "^", ">", a heart or a spiral without any jump.
 //
 // The core is plain C++11: no Arduino, no heap, no display library. It renders
-// RGB565 pixels into a buffer you own (see FaceExpressionM5.h for M5GFX).
+// RGB565 pixels into a buffer you own (see FaceExpressionsM5.h for M5GFX).
 #pragma once
 
 #include <stdint.h>

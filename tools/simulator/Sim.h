@@ -2,7 +2,7 @@
 // Small helpers for the PC simulator: RGB565 frames, an RGB image to compose
 // them (with an M5StickC Plus drawn around), and PPM output for ImageMagick.
 #pragma once
-#include <FaceExpression.h>
+#include <FaceExpressions.h>
 #include <algorithm>
 #include <cmath>
 #include <cstdio>

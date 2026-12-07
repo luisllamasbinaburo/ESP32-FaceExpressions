@@ -1,9 +1,9 @@
-// FaceExpression (c) 2026 Luis Llamas, www.luisllamas.es. Apache License 2.0.
+// FaceExpressions (c) 2026 Luis Llamas, www.luisllamas.es. Apache License 2.0.
 // A face that reacts to the IMU: tilt the device and it looks that way,
 // shake it and it gets dizzy, leave it alone and it falls asleep. Button A: surprise!
 #include <M5Unified.h>
-#include <FaceExpression.h>
-#include <FaceExpressionM5.h>
+#include <FaceExpressions.h>
+#include <FaceExpressionsM5.h>
 
 faces::Face face;
 faces::M5Screen screen(M5.Display);
