@@ -1,0 +1,7 @@
+build/
+.build/
+tools/simulator/build/
+*.user
+*.suo
+.vs/
+__pycache__/

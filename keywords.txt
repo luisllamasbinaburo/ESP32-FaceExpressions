@@ -1,0 +1,12 @@
+Face	KEYWORD1
+Pose	KEYWORD1
+Emotion	KEYWORD1
+Theme	KEYWORD1
+Surface	KEYWORD1
+SpriteSurface	KEYWORD1
+express	KEYWORD2
+transitionTo	KEYWORD2
+lookAt	KEYWORD2
+blink	KEYWORD2
+update	KEYWORD2
+render	KEYWORD2

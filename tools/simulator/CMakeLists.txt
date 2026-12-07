@@ -1,0 +1,13 @@
+# Build from the repository root: cmake -S . -B build
+add_executable(face3_sim main.cpp)
+target_link_libraries(face3_sim PRIVATE face3)
+target_compile_features(face3_sim PRIVATE cxx_std_17)
+if(MSVC)
+    target_compile_definitions(face3_sim PRIVATE _CRT_SECURE_NO_WARNINGS)
+endif()
+if(WIN32)
+    add_executable(face3_preview WIN32 preview_win.cpp)
+    target_link_libraries(face3_preview PRIVATE face3 user32 gdi32)
+    target_compile_features(face3_preview PRIVATE cxx_std_17)
+    target_compile_definitions(face3_preview PRIVATE UNICODE _UNICODE NOMINMAX)
+endif()
