@@ -1,108 +1,114 @@
-// Copyright (c) 2026 Luis Llamas. SPDX-License-Identifier: Apache-2.0
-#include <Face3.h>
-#include "../tools/simulator/SimSurface.h"
+// Copyright (c) 2026 Luis Llamas. Licensed under the Apache License, Version 2.0.
+// Native regression tests for the animation and the renderer.
+#include <FaceExpression.h>
 #include <cmath>
 #include <cstdlib>
+#include <cstring>
 #include <iostream>
-#include <limits>
+#include <vector>
 
-static void check(bool condition,const char* message) {
-    if(!condition) { std::cerr<<"FAIL: "<<message<<'\n'; std::exit(1); }
+using namespace faces;
+
+static void check(bool condition, const char* message) {
+    if (!condition) { std::cerr << "FAIL: " << message << '\n'; std::exit(1); }
 }
-static void near(float a,float b,float tolerance,const char* message) { check(std::fabs(a-b)<tolerance,message); }
-static void samePose(const face3::Pose& a,const face3::Pose& b,float tolerance) {
-    for(int e=0;e<2;++e) {
-        near(a.eyes[e].x,b.eyes[e].x,tolerance,"eye X cadence invariance");
-        near(a.eyes[e].y,b.eyes[e].y,tolerance,"eye Y cadence invariance");
-        near(a.eyes[e].width,b.eyes[e].width,tolerance,"eye width cadence invariance");
-        near(a.eyes[e].height,b.eyes[e].height,tolerance,"eye height cadence invariance");
-        near(a.eyes[e].highlight,b.eyes[e].highlight,tolerance,"highlight cadence invariance");
-        near(a.brows[e].y,b.brows[e].y,tolerance,"brow position cadence invariance");
-        near(a.brows[e].tilt,b.brows[e].tilt,tolerance,"brow tilt cadence invariance");
-        near(a.brows[e].arch,b.brows[e].arch,tolerance,"brow arch cadence invariance");
-        near(a.brows[e].opacity,b.brows[e].opacity,tolerance,"brow opacity cadence invariance");
-        for(int i=0;i<face3::EyePoints;++i) {
-            near(a.eyes[e].outline[i].x,b.eyes[e].outline[i].x,tolerance,"outline X cadence invariance");
-            near(a.eyes[e].outline[i].y,b.eyes[e].outline[i].y,tolerance,"outline Y cadence invariance");
-        }
-    }
-    near(a.mouth.open,b.mouth.open,tolerance,"mouth cadence invariance");
-    near(a.mouth.x,b.mouth.x,tolerance,"mouth X cadence invariance");
-    near(a.mouth.y,b.mouth.y,tolerance,"mouth Y cadence invariance");
-    near(a.mouth.width,b.mouth.width,tolerance,"mouth width cadence invariance");
-    near(a.mouth.curve,b.mouth.curve,tolerance,"mouth curve cadence invariance");
-    near(a.mouth.cat,b.mouth.cat,tolerance,"cat mouth cadence invariance");
-    near(a.mouth.round,b.mouth.round,tolerance,"round mouth cadence invariance");
-    near(a.mouth.tongue,b.mouth.tongue,tolerance,"tongue cadence invariance");
-    near(a.mouth.tooth,b.mouth.tooth,tolerance,"tooth cadence invariance");
-    near(a.roll,b.roll,tolerance,"roll cadence invariance");
-    near(a.tears,b.tears,tolerance,"tears cadence invariance");
-    near(a.blush,b.blush,tolerance,"blush cadence invariance");
-    near(a.sweat,b.sweat,tolerance,"sweat cadence invariance");
-    near(a.sparkles,b.sparkles,tolerance,"sparkles cadence invariance");
-    near(a.x,b.x,tolerance,"face X cadence invariance");
-    near(a.y,b.y,tolerance,"face Y cadence invariance");
-    near(a.scale,b.scale,tolerance,"scale cadence invariance");
-    near(a.breath,b.breath,tolerance,"breath cadence invariance");
-    near(a.bounce,b.bounce,tolerance,"bounce cadence invariance");
-    near(a.shake,b.shake,tolerance,"shake cadence invariance");
+
+static float maxDifference(const Pose& a, const Pose& b) {
+    const float* x = reinterpret_cast<const float*>(&a);
+    const float* y = reinterpret_cast<const float*>(&b);
+    float worst = 0;
+    for (size_t i = 0; i < sizeof(Pose) / sizeof(float); ++i) worst = std::fmax(worst, std::fabs(x[i] - y[i]));
+    return worst;
 }
+
+static Face quietFace() {
+    Face f; f.setAutoBlink(false); f.setLookAround(false); f.setIdle(false);
+    return f;
+}
+
 int main() {
-    using namespace face3;
-    Face a,b; a.setAutoBlink(false); b.setAutoBlink(false);
-    a.update(0); b.update(0); a.express(Emotion::Laugh,650); b.express(Emotion::Laugh,650);
-    for(uint32_t t=10;t<=300;t+=10) a.update(t);
-    b.update(17); b.update(59); b.update(141); b.update(300);
-    samePose(a.pose(),b.pose(),0.0001f);
-
-    // An interrupted transition must keep both position and its derivative.
-    const Pose before=a.pose();
-    a.express(Emotion::Sad,650);
-    samePose(before,a.pose(),0.000001f);
-    b.update(301); a.update(301);
-    const float va=a.pose().mouth.open-before.mouth.open;
-    const float vb=b.pose().mouth.open-before.mouth.open;
-    // At 1 ms the new acceleration contributes about 0.0015 units; a reset
-    // of velocity would lose about 0.04 units of forward movement instead.
-    near(va,vb,0.002f,"retarget preserves velocity at interruption");
-    check(va>0,"an interrupted opening mouth initially keeps moving forward");
-    a.update(30301);
-    samePose(a.pose(),a.target(),0.00001f);
-    near(a.pose().mouth.open,a.target().mouth.open,0.00001f,"stable after a long pause");
-    check(std::isfinite(a.pose().eyes[0].height),"long pause must remain finite");
-
-    Face rollover,normal; rollover.setAutoBlink(false); normal.setAutoBlink(false);
-    uint32_t start=std::numeric_limits<uint32_t>::max()-200;
-    rollover.update(start); normal.update(0);
-    rollover.express(Emotion::Cry); normal.express(Emotion::Cry);
-    rollover.update(start+uint32_t(400)); normal.update(400);
-    samePose(rollover.pose(),normal.pose(),0.00001f);
-    rollover.blink(); check(rollover.blinkAmount()==0,"blink starts without a jump");
-    rollover.update(start+uint32_t(475)); check(rollover.blinkAmount()>0.99f,"blink closes");
-    rollover.update(start+uint32_t(580)); near(rollover.blinkAmount(),0,0.00001f,"blink reopens");
-
-    // Every preset and all pairwise morphs, including heavily clipped tiny screens.
-    for(int w : {1,64,128,240,640}) {
-        const int h=w==640?360:(w==1?1:w*135/240);
-        SimSurface canvas{int16_t(w),int16_t(h)};
-        Face face; face.setAutoBlink(false); face.update(0); uint32_t now=0;
-        for(int from=0;from<int(Emotion::Count);++from) for(int to=0;to<int(Emotion::Count);++to) {
-            face.snapTo(Pose::preset(Emotion(from)));
-            face.express(Emotion(to));
-            face.update(now+=173);
-            face.lookAt(1,-1);
-            face.render(canvas,Theme::paper(),w!=64);
-        }
+    // Frame-rate independence: 60 fps and 20 fps land on the same pose.
+    {
+        Face a = quietFace(), b = quietFace();
+        a.update(0); b.update(0);
+        a.setExpression(Expression::Love); b.setExpression(Expression::Love);
+        for (uint32_t t = 0; t <= 600; t += 5) a.update(t);
+        for (uint32_t t = 0; t <= 600; t += 50) b.update(t);
+        check(maxDifference(a.pose(), b.pose()) < 1e-2f, "same pose at any frame rate");
     }
-    // Identical states must produce identical buffers, independent of previous frames.
-    Face still; still.setIdle(false); still.setAutoBlink(false);
-    still.snapTo(Pose::preset(Emotion::Love));
-    SimSurface first(240,135),second(240,135);
-    still.render(first); still.render(second);
-    check(first.pixels==second.pixels,"deterministic rendering");
-    auto p=Pose::preset(Emotion::Neutral); p.x=-500; p.roll=91; p.scale=3;
-    still.snapTo(p); still.render(first);
-    check(first.pixels.size()==240*135,"offscreen pose safely clipped");
-    std::cout<<"Native sizeof(Face): "<<sizeof(Face)<<" bytes; sizeof(Pose): "<<sizeof(Pose)<<" bytes.\n";
-    std::cout<<"Passed: cadence, interrupted velocity, long pauses, rollover, blink, 1280 pairwise renders, clipping, determinism.\n";
+    // Every transition settles on its target and stays finite.
+    for (int from = 0; from < int(Expression::Count); ++from) {
+        Face f = quietFace();
+        f.snapTo(Expression(from)); f.update(0);
+        const int to = (from * 7 + 3) % int(Expression::Count);
+        f.setExpression(Expression(to));
+        for (uint32_t t = 0; t <= 4000; t += 16) f.update(t);
+        check(maxDifference(f.pose(), f.target()) < 0.05f, "transition settles on its target");
+        Pose preset; preset.set(Design::preset(Expression(to)));
+        check(preset.effects.blush == f.target().effects.blush && preset.mouth.inside == f.target().mouth.inside,
+              "the target is the preset");
+    }
+    // Interrupting keeps continuity: one frame later nothing has jumped.
+    {
+        Face f = quietFace();
+        f.update(0); f.setExpression(Expression::Joy);
+        for (uint32_t t = 0; t <= 120; t += 16) f.update(t);
+        const Pose before = f.pose();
+        f.setExpression(Expression::Sad);
+        f.update(136);
+        check(maxDifference(before, f.pose()) < 6, "retargeting does not jump");
+    }
+    // millis() rollover behaves like a normal clock.
+    {
+        Face a = quietFace(), b = quietFace();
+        const uint32_t base = 0xFFFFFFFFu - 200;
+        a.update(base); b.update(0);
+        a.setExpression(Expression::Happy); b.setExpression(Expression::Happy);
+        for (uint32_t t = 16; t <= 800; t += 16) { a.update(base + t); b.update(t); }
+        check(maxDifference(a.pose(), b.pose()) < 1e-3f, "rollover-safe clock");
+    }
+    // Blink closes and reopens.
+    {
+        Face f = quietFace();
+        f.update(0); f.blink();
+        f.update(80); const float closed = f.blinkAmount();
+        f.update(400); const float open = f.blinkAmount();
+        check(closed > 0.9f && open == 0, "blink closes then opens");
+    }
+    // Names round-trip.
+    for (int i = 0; i < int(Expression::Count); ++i) {
+        Expression e;
+        check(expressionFromName(expressionName(Expression(i)), e) && e == Expression(i), "names round-trip");
+    }
+    Expression e;
+    check(expressionFromName("hApPy", e) && e == Expression::Happy, "case-insensitive names");
+    check(!expressionFromName("nope", e), "unknown names are rejected");
+
+    // Rendering stays inside the buffer at any size, mid-transition and with motion.
+    const int sizes[][2] = {{1, 1}, {64, 32}, {128, 64}, {240, 135}, {135, 240}, {320, 240}, {800, 480}};
+    for (auto& s : sizes) {
+        const int w = s[0], h = s[1];
+        std::vector<uint16_t> pixels(size_t(w) * h + 64, 0xBEEF);
+        FrameBuffer frame = {pixels.data() + 32, int16_t(w), int16_t(h), true};
+        Face f; f.seed(5); f.update(0);
+        for (int i = 0; i < int(Expression::Count); ++i) {
+            f.setExpression(Expression(i), 300);
+            for (int k = 0; k < 4; ++k) { f.update(uint32_t(i * 200 + k * 40 + 40)); f.render(frame, Theme::neon()); }
+        }
+        for (int i = 0; i < 32; ++i) check(pixels[i] == 0xBEEF && pixels[pixels.size() - 1 - i] == 0xBEEF, "no writes outside the frame");
+    }
+    // Deterministic: same input, same pixels.
+    {
+        std::vector<uint16_t> a(240 * 135), b(240 * 135);
+        FrameBuffer fa = {a.data(), 240, 135, false}, fb = {b.data(), 240, 135, false};
+        Face x; x.seed(9); Face y; y.seed(9);
+        for (uint32_t t = 0; t < 2000; t += 33) {
+            if (t == 330) { x.setExpression(Expression::Dizzy); y.setExpression(Expression::Dizzy); }
+            x.update(t); y.update(t);
+        }
+        x.render(fa); y.render(fb);
+        check(a == b, "deterministic rendering");
+    }
+    std::cout << "All tests passed. sizeof(Face) = " << sizeof(Face) << " bytes\n";
+    return 0;
 }

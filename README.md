@@ -1,203 +1,206 @@
-# Face3
+# FaceExpression
 
-Cute, animated **whole faces** for robots: expressive eyes, brows, mouths, blush and little emotional details.
+Cute, animated faces for your robots. Eyes, brows, mouth and little effects melt from one expression into another with fluid, springy motion.
 
-<p align="center"><img src="docs/images/demo.gif" width="720" alt="Face3 changing expressions with continuous whole-face animation"></p>
+<p align="center"><img src="docs/images/demo.gif" width="504" alt="FaceExpression on an M5StickC Plus, changing expressions"></p>
 
-![C++11](https://img.shields.io/badge/core-C%2B%2B11-blue)
-![Arduino](https://img.shields.io/badge/framework-Arduino-00979D)
-![License](https://img.shields.io/badge/license-Apache--2.0-green)
+<p align="center">
+<img src="https://img.shields.io/badge/platform-ESP32-blue" alt="ESP32">
+<img src="https://img.shields.io/badge/device-M5StickC%20Plus-orange" alt="M5StickC Plus">
+<img src="https://img.shields.io/badge/framework-Arduino-00979D" alt="Arduino">
+<img src="https://img.shields.io/badge/core-C%2B%2B11-lightgrey" alt="C++11">
+<img src="https://img.shields.io/badge/license-Apache--2.0-green" alt="Apache 2.0">
+</p>
 
-Face3 is a new library, with its own API and renderer. It takes inspiration from kawaii faces and the earlier eye-focused experiments, then animates the entire expression together. All artwork is generated from geometry. No bitmap collection, sprite sheet or stock image is needed.
+A face says a lot more than a pair of eyes. FaceExpression draws whole kawaii faces: round shiny eyes, `^ ^`, `> <`, hearts, stars, spirals, `x x`, open smiles, `ω` cat mouths, kisses, blush, tears, sweat drops, sleepy `z`... The point is the animation: any expression can turn into any other one, at any moment, without a single jump.
 
 ## Expressions
 
-![Sixteen full-face presets](docs/images/expressions.png)
+<p align="center"><img src="docs/images/expressions.png" alt="The 24 built-in expressions"></p>
 
-Neutral · Happy · Laugh · Love · Shy · Wink · Surprised · Sad · Cry · Angry · Suspicious · Sleepy · Kiss · Playful · Excited · Scared
+Neutral · Happy · Joy · Love · Shy · Wink · Surprised · Sad · Cry · Angry · Suspicious · Sleepy · Kiss · Playful · Starstruck · Scared · Dizzy · Dead · Smug · Content · Cat · Confused · Flustered · Bored
 
-- **Continuous transitions:** each contour point and facial parameter has a critically damped spring. A new target preserves both position and velocity.
-- **Independent animation layers:** expression, gaze, blink, breathing, bounce and shake coexist.
-- **Whole-face control:** two editable eye contours, asymmetric brows, a morphing mouth, tongue, tooth, blush, tears, sweat and sparkles.
-- **Small, portable core:** C++11, no Arduino dependency, no heap allocation in the animation or renderer.
-- **Display-independent drawing:** RGB565 spans into a RAM buffer, with an included sprite adapter.
-- **Smooth edges:** horizontal area coverage and two vertical samples, with an optional faster hard-edge mode.
-- **Deterministic simulator:** generates these images using the actual library. A live Windows preview also runs the actual library.
+## Features
 
-## Try it on your PC
+- **24 expressions**, each one a plain `Design` struct you can copy and edit.
+- **Morphs anything into anything**: a round eye squashes into `^`, folds into `>`, swells into a heart.
+- **Interrupt at any time**: a new expression keeps the current position and speed of every point.
+- **Alive when idle**: blinks (sometimes double), glances around, breathes, bounces, sways or trembles.
+- **Effects**: blush, blush lines, tears, tear streams, sweat, anger mark, `z z z`, floating hearts, sparkles, gloom lines, a rocking `?`.
+- **Frame-rate independent**: exact springs, so 20 fps and 70 fps follow the same path.
+- **Antialiased** renderer that writes straight into an RGB565 buffer. Any screen size, any aspect ratio.
+- **Smooth on M5Stack**: double-buffered DMA output, the CPU draws a frame while the previous one is being sent.
+- **Portable core**: C++11, no Arduino, no heap, no display library. 4 themes included.
 
-Build with CMake and a C++ compiler. On Windows, Visual Studio 2022 with the Desktop development with C++ workload is enough:
+<p align="center"><img src="docs/images/themes.png" alt="Paper, night, neon and candy themes"></p>
 
-```powershell
-cmake -S . -B build
-cmake --build build --config Release
-ctest --test-dir build -C Release --output-on-failure
-.\build\tools\simulator\Release\face3_preview.exe
+## How it works
+
+<p align="center"><img src="docs/images/morph.gif" width="480" alt="Expressions interrupted every 350 ms, without jumps"></p>
+
+*A new expression every 350 ms: most of them never arrive, and nothing jumps.*
+
+**Everything is a contour with the same sampling.** Each eye is a closed outline of 72 points and the mouth one of 64, always clockwise. Line shapes (`^`, `>`, `-`, spirals, smiles) are built as a ribbon around a centre line, and filled shapes (round eyes, open mouths) as the same ribbon with a variable width. So "round eye" and "happy eye" are the same kind of object, and morphing is just moving each point to its new place. When a new shape is set, its points are rotated around the outline to the order that travels the least, so even unrelated shapes (a cross and a star) take the shortest path.
+
+**Every number is a spring.** Points, highlights, brow angles, blush, tongue, effects and body motion are all damped springs. They are solved exactly over each frame time (a 2x2 matrix per group), so the result does not depend on the frame rate. Springs are slightly underdamped: shapes overshoot a little and settle, which reads as squishy and cute. Parts have different stiffness: the eyes lead, the mouth follows, the body comes last, and every change gives a small squash-and-stretch "pop".
+
+**Life on top.** Blinks morph the eye towards a closed `u` (fast close, slow open), the gaze jumps between random points like real saccades, and the whole face moves a little in parallax (eyes more than mouth) when it looks around. Oscillations (breathing, bounce, tears, sparkles) are periodic functions of time, so they never jump either.
+
+**Rendering.** A scanline rasterizer with 4 sub-scanlines and exact horizontal coverage antialiases every edge, using the non-zero rule so a contour that folds while morphing stays solid. Highlights and tongues are clipped by the eye and mouth contours, so blinks and lids crop them for free. On a PC it takes about 0.17 ms per 240 x 135 frame.
+
+## Hardware
+
+| Device | Status |
+|---|---|
+| M5StickC Plus | 🟡 compiles, not tested on hardware yet |
+| Other M5Stack devices (M5Unified) | should work, not compiled or tested |
+| Any other display | use the core with your own buffer (see [Other displays](#other-displays)) |
+
+The face is designed for 240 x 135 (the M5StickC Plus in landscape) and scales to any screen, keeping its proportions.
+
+## Getting started (Arduino IDE)
+
+1. Install the ESP32 boards: *File → Preferences → Additional boards manager URLs*: `https://espressif.github.io/arduino-esp32/package_esp32_index.json`, then *Tools → Board → Boards Manager* and install **esp32 by Espressif Systems** (compiled with 4.0.0).
+2. Install **M5Unified** from the Library Manager (compiled with 0.3.1; it brings **M5GFX** 0.3.1).
+3. Copy this folder into your `Arduino/libraries` folder as `FaceExpression` and restart the IDE.
+4. Select *Tools → Board → esp32 → M5StickCPlus*.
+5. Open *File → Examples → FaceExpression → Basic* and upload.
+
+Or from the command line, inside this folder:
+
+```sh
+arduino-cli compile -b esp32:esp32:m5stack_stickc_plus --library . examples/Basic
 ```
 
-| Control | Action |
-|---|---|
-| Left / right arrows | Previous / next expression, stop the automatic gallery |
-| Mouse | Look toward the pointer |
-| Space | Blink |
-| A | Toggle automatic expression changes |
-| T | Cycle Midnight, Paper and Mint themes |
-| Q | Toggle antialiasing |
-| Escape | Close |
-
-The preview draws a 480 × 270 face and requests a frame every 16 ms. It is a real-time desktop preview, not an ESP32 performance measurement.
-
-## Arduino installation
-
-1. Copy this folder into your sketchbook's `libraries/Face3` directory, then restart Arduino IDE. This version is local and is not published in Library Manager.
-2. Install the **esp32 by Espressif Systems** board package. The examples are verified against core **4.0.0**. Its Board Manager URL is `https://espressif.github.io/arduino-esp32/package_esp32_index.json`.
-3. Install **M5Unified 0.3.1** and **M5GFX 0.3.1**, the versions used for verification. The Face3 core itself has no library dependencies.
-4. Choose **M5StickCPlus** in Tools → Board, then open **File → Examples → Face3 → Minimal**.
-5. Upload. Button A changes to Love; button B blinks.
-
-The example source is in [examples/Minimal](examples/Minimal/Minimal.ino). Its complete loop stays responsive while the expression changes:
+## Usage
 
 ```cpp
-// Inside the frame scheduler in the Minimal example:
-face.update(millis());
-face.render(surface);
-buffer.pushSprite(0, 0);
+#include <M5Unified.h>
+#include <FaceExpression.h>
+#include <FaceExpressionM5.h>
+
+faces::Face face;
+faces::M5Screen screen(M5.Display);
+
+void setup() {
+    M5.begin();
+    M5.Display.setRotation(1);
+    screen.begin();
+    face.setExpression(faces::Expression::Happy);
+}
+
+void loop() {
+    M5.update();
+    if (M5.BtnA.wasPressed()) face.setExpression(faces::Expression::Love);
+    face.updateMicros(micros());
+    screen.draw(face);
+}
 ```
 
-Keep the 16-bit sprite allocated between frames. The examples check allocation failure before drawing.
+There is no `delay()` and no animation queue: call `setExpression()` whenever you want, the face takes care of the rest.
 
-| Example | Purpose | Buttons |
-|---|---|---|
-| [Minimal](examples/Minimal/Minimal.ino) | A small integration with M5Unified | A: Love, B: blink |
-| [ExpressionGallery](examples/ExpressionGallery/ExpressionGallery.ino) | All expressions, animated gaze, serial FPS and worst frame cost | A: next, B: toggle auto and blink |
-| [CustomFace](examples/CustomFace/CustomFace.ino) | An asymmetric custom expression and the Paper theme | A: custom / neutral, B: slow blink |
+| Method | What it does |
+|---|---|
+| `setExpression(e, ms = 450)` | Morph to a preset in about `ms` milliseconds |
+| `setDesign(design, ms)` | Morph to your own design |
+| `snapTo(e)` | Jump without animation |
+| `lookAt(x, y)` | Look somewhere, -1..1 (turns off look-around) |
+| `setLookAround(bool)` | Random glances on its own (default on) |
+| `blink()` / `setAutoBlink(bool)` | Blink now / blink on its own (default on) |
+| `setIdle(bool)` | Breathing, bounce, sway and shake (default on) |
+| `update(ms)` / `updateMicros(us)` | Advance the animation, once per frame |
+| `render(frame, theme)` | Draw into an RGB565 `FrameBuffer` |
+| `expressionName(e)` / `expressionFromName(text, e)` | Names, case-insensitive |
 
-## Animation model
+`M5Screen` has `begin()`, `draw(face, theme)`, and for overlays `render()`, `canvas()` (an `M5Canvas` to draw text on) and `present()`. `fps()` reports the real frame rate.
 
-For each coordinate or parameter, Face3 stores a value, a velocity and a target. It evaluates a critically damped spring in closed form:
+### Your own expressions
 
-```text
-d = value - target
-c = velocity + omega * d
-value(t + dt)    = target + (d + c * dt) * exp(-omega * dt)
-velocity(t + dt) = (velocity - omega * c * dt) * exp(-omega * dt)
+A `Design` holds two eyes, two brows, a mouth, effects and motion, in pixels of a 240 x 135 face centred at (0, 0). Eyes and brows are described for the left side and mirrored, so `x` is the distance from the centre.
+
+```cpp
+faces::Design d = faces::Design::preset(faces::Expression::Happy);
+d.eyes[1].shape = faces::EyeShape::Star;       // a star in the right eye
+d.eyes[1].width = d.eyes[1].height = 44;
+d.brows[0] = {52, -44, 24, 18, 0, 5, 1};       // x, y, length, tilt, arch, thickness, opacity
+d.mouth.shape = faces::MouthShape::Cat;
+d.effects.sparkles = 0.8f;
+d.motion.roll = -8;
+face.setDesign(d, 600);
 ```
 
-This gives consistent expression motion at different update rates. Retargeting changes the target and response speed while keeping the ongoing motion. `responseMs` is approximately the time for a stationary step to settle 99%, rather than an animation deadline. An interrupted spring can briefly continue in its previous direction.
-
-Both eyes always have 32 corresponding contour points. The mouth always has the same upper and lower contour topology: `curve`, `open`, `cat` and `round` continuously turn it into smiles, frowns, open mouths, cat mouths and O shapes. Features do not swap between discrete images. Tears and sparkles fade in as their weights increase.
-
-Blinking uses a separate smooth closing/opening envelope. Gaze has its own spring. Idle phases continue through expression changes. `update()` and `render()` are separate, so your robot's control loop can update animation without sending a frame every iteration.
-
-### Rapid interruption demo
-
-![An expression target changes every 200 ms, before the previous transition finishes](docs/images/interruptions.gif)
-
-The target changes every **200 ms**, with a **700 ms** response. The face keeps moving through intermediate expressions, then settles to Neutral before the clip repeats.
-
-### Blink and gaze
-
-![Independent blink and gaze animation](docs/images/blink.gif)
-
-## API
-
-All public types are in namespace `face3`. Include `<Face3.h>`.
-
-| Method | Behavior |
+| | Options |
 |---|---|
-| `express(Emotion, uint16_t responseMs = 450)` | Retarget the complete face to a preset |
-| `transitionTo(const Pose&, uint16_t responseMs = 450)` | Retarget to a custom pose; clamp response to 40–10000 ms |
-| `snapTo(const Pose&)` | Set a pose immediately and clear expression velocities; gaze and blinking are independent |
-| `lookAt(float x, float y)` | Set a gaze target in −1…1; positive Y looks down |
-| `blink(uint16_t durationMs = 180)` | Start a blink; ignore a request while already blinking; clamp to 80–1000 ms |
-| `setAutoBlink(bool)` | Enable / disable future automatic blinks; an active blink finishes |
-| `setIdle(bool)` | Enable / disable breathing, bounce and shake |
-| `seed(uint32_t)` | Seed the automatic blink interval generator |
-| `update(uint32_t nowMs)` | Advance from a monotonic millisecond clock, including uint32 rollover |
-| `render(Surface&, const Theme& = Theme::midnight(), bool antialias = true)` | Clear and draw one frame into the supplied buffer |
-| `pose()` / `target()` | Read the current animated / target pose |
+| `EyeShape` | `Round`, `Arc` (^), `Closed` (u), `Line` (-), `Chevron` (>), `Cross` (x), `Heart`, `Star`, `Spiral` |
+| `MouthShape` | `Line` (smile / frown with `curve`), `Open` (D; opens upwards with negative `curve`), `Round` (o), `Triangle`, `Cat` (ω), `Kiss` (3), `Wavy` (~) |
+| Round eyes | `lidTop`, `lidTilt`, `lidBottom` for angry, sad, sleepy or smiling eyes; `highlight` |
+| `Effects` | `blush`, `blushLines`, `tears`, `streams`, `sweat`, `anger`, `sleep`, `hearts`, `sparkles`, `gloom`, `question` (0..1) |
+| `Motion` | `x`, `y`, `roll`, `scale`, `bounce`, `sway`, `shake`, `breath`, `gazeX`, `gazeY` |
 
-Call `update()` once to establish the clock. Later calls advance by the unsigned difference between timestamps. Call it at least once per full uint32 clock cycle. A long pause settles expression springs rather than requiring catch-up frames. Idle and blink visuals are sampled at the caller's frame rate.
+### Themes
 
-### Make your own expression
+`Theme::paper()` (default), `Theme::night()`, `Theme::neon()`, `Theme::candy()`, or your own `Theme` with RGB565 colours (`Theme::rgb(r, g, b)` helps).
 
-Start with a preset, edit it and send it as a new target. For example, [CustomFace](examples/CustomFace/CustomFace.ino) changes the two eyes independently and combines a cat mouth, tongue and sparkles.
+### Other displays
 
-| Pose field | Units / useful range |
+The core only needs an RGB565 buffer:
+
+```cpp
+uint16_t pixels[240 * 135];
+faces::FrameBuffer frame = {pixels, 240, 135, false}; // true for big-endian sprite buffers
+face.render(frame);
+// ...send pixels to your display
+```
+
+`TFT_eSprite`, `LGFX_Sprite` and `M5Canvas` buffers work directly with `swapBytes = true` (`sprite.getPointer()` or `getBuffer()`).
+
+## Examples
+
+| Example | |
 |---|---|
-| `eyes[0]`, `eyes[1]` | Screen-left / screen-right; no implicit mirroring |
-| Eye `outline[32]` | Normalized contour, generally −1…1; keep point order for clean morphs |
-| Eye `x`, `y`, `width`, `height` | Design coordinates; width / height are half extents |
-| Eye `highlight` | 0…1; fade it out for custom symbolic eye shapes |
-| Brow `y`, `tilt`, `arch`, `opacity` | Vertical position, endpoint tilt, center curvature, 0…1 opacity |
-| Mouth `x`, `y`, `width` | Position and half-width |
-| Mouth `curve` | Positive smile, negative frown |
-| Mouth `open` | Opening height, 0 for closed |
-| Mouth `cat`, `round` | 0…1, cat curvature / symmetric round opening |
-| Mouth `tongue`, `tooth` | 0…1 |
-| `blush`, `tears`, `sweat`, `sparkles` | 0…1 |
-| `x`, `y`, `roll`, `scale` | Whole-face offset, degrees and scale |
-| `breath`, `bounce`, `shake` | Idle motion amplitudes; disable these layers with `setIdle(false)` |
+| [Basic](examples/Basic/Basic.ino) | A living face. A: next expression, B: blink |
+| [Gallery](examples/Gallery/Gallery.ino) | Tour of all expressions with their name; prints fps and render time over Serial. A: next, B: themes |
+| [SerialControl](examples/SerialControl/SerialControl.ino) | Drive it from a PC: `happy`, `look 0.5 -0.2`, `blink`, `list` |
+| [CustomDesign](examples/CustomDesign/CustomDesign.ino) | Build your own expression |
+| [TiltReactions](examples/TiltReactions/TiltReactions.ino) | Looks where you tilt it, dizzy when shaken, sleepy when left alone |
 
-`Pose::shape(EyePose&, EyeShape)` fills the contour with Round, Happy, Closed, Heart, Star or Squeezed geometry. It leaves the eye's position, size and highlight weight unchanged. Custom poses should contain finite values and sensible dimensions.
+## Memory and speed
 
-Design coordinates use a **240 × 135** canvas, centered at (0, 0), with positive Y downward. Rendering preserves aspect ratio and centers the design on the available display. It can also draw at 128 × 64:
+- `faces::Face` uses about 5.6 KB (three poses of springs). No heap.
+- The renderer uses about 12 KB of static scratch memory.
+- `M5Screen` allocates two 240 x 135 frames (2 x 64.8 KB) in DMA memory, or one if there is not enough RAM.
+- Use the *Gallery* example to see the real frame rate and render time on your device.
 
-![Full face at 128 by 64 pixels, enlarged three times](docs/images/small.png)
+## Simulator
 
-### Themes and surfaces
-
-`Theme::midnight()`, `Theme::paper()` and `Theme::mint()` return editable RGB565 palettes: `background`, `ink`, `blush`, `accent`, `tongue`, `shine`. The last color is used for eye glints and the tooth detail.
-
-`adapters/SpriteSurface.h` wraps `M5Canvas`, or a sprite with the same `width`, `height`, `fillSprite`, `readPixel` and `fillRect` API. Only M5Canvas has been checked with an embedded build. Call the sprite's `pushSprite()` yourself after rendering.
-
-For another graphics library, implement [Surface](src/Face3.h): `width()`, `height()`, `clear()`, `pixel()` and `span()`. All colors are RGB565. The renderer clips writes and uses readback for edge and opacity blending. Use a RAM surface; physical display reads can be very slow. Present once after the frame is complete.
-
-## Fluid animation on hardware
-
-The examples request **60 FPS** with a non-blocking scheduler. They do not use `delay()` to run an animation. Actual FPS depends on the CPU, screen dimensions, SPI bus and transfer path. A desktop GIF cannot establish the ESP32's frame rate.
-
-- A 240 × 135 RGB565 sprite needs **64,800 bytes**. At 320 × 240, it needs **153,600 bytes**, plus graphics-library overhead.
-- The core allocates no heap memory per frame. The application owns the display buffer. The rasterizer uses fixed stack scratch and sends opaque runs as spans.
-- The native build uses **2,056 bytes per Face** and **664 bytes per Pose**. Layout can vary by target; allow several KB of stack for rendering as well as the separate framebuffer.
-- The renderer does not synchronize with the panel's vertical blanking. Drawing offscreen and transferring once avoids visible clearing and intermediate feature updates; hardware tearing can still depend on the display driver.
-- Check the real device with **ExpressionGallery** at 115200 baud. It reports achieved FPS and worst update + render + transfer time every two seconds.
-- If a frame exceeds the 16.67 ms budget, try `face.render(surface, theme, false)`, a smaller buffer, or an appropriate faster transfer configuration in your display driver. Avoid adding delays or replaying a backlog of frames.
-- The core's runtime state and stack use make an ESP32-class board a practical target. An AVR with 2 KB SRAM is too small for this full-face implementation and framebuffer.
-
-## Verification and hardware status
-
-| Target | Status |
-|---|---|
-| Windows / MSVC 19.44, C++11 core | Native library, simulator, tests and preview compiled |
-| M5StickC Plus, core 4.0.0, M5Unified / M5GFX 0.3.1 | All three examples compiled. Not tested on hardware |
-| Other M5Stack displays | Resolution-independent design; builds and hardware not checked |
-| Real robot / real display | No hardware run or hardware FPS measurement yet |
-
-Tests cover different update cadences, velocity continuity on interruption, long pauses, uint32 clock rollover, blink closure and reopening, 1280 pairwise transition renders at five display sizes, deterministic output and offscreen clipping. [Verification notes](docs/verification.md) record the exact checks and limits.
-
-## Regenerate the visuals
-
-Install ImageMagick, then run:
+The images of this README come from the real library running on a PC. It needs CMake, a C++17 compiler (Visual Studio 2022 works) and ImageMagick:
 
 ```powershell
-.\tools\simulator\make_images.ps1
+powershell -ExecutionPolicy Bypass -File tools/simulator/make_images.ps1
 ```
 
-This builds the native code, runs tests, renders actual Face3 frames and generates the PNG/GIF files in `docs/images`. Intermediates and timing measurements stay under the ignored `build/frames` directory. See [the simulator guide](tools/simulator/README.md) for other platforms and recording details.
+It builds the library, runs the tests in [tests](tests/test_face.cpp) (frame-rate independence, rollover, interruptions, buffer bounds...) and regenerates `docs/images`. There is also a live preview window on Windows, the best way to judge the motion:
 
-## Structure
+```powershell
+.\build\tools\simulator\Release\faceexpression_preview.exe
+```
 
-```text
-src/                  Animation, presets, rasterizer and sprite adapter
-examples/             Three complete Arduino sketches
-tests/                Native behavior and rendering checks
-tools/simulator/      Offline recorder, live Windows preview and image script
-docs/images/          Generated original artwork
+Arrows: expression · Space: blink · T: theme · A: automatic tour · drag the mouse: gaze · L: look around again.
+
+## Project structure
+
+```
+src/
+  FaceExpression.h      public API
+  FaceExpressionM5.h    double-buffered DMA output for M5GFX
+  Shapes.cpp            contours, presets, themes
+  Face.cpp              springs, blinks, gaze
+  Render.cpp            rasterizer and effects
+examples/               Arduino sketches
+tests/                  native tests
+tools/simulator/        PC simulator, live preview and image script
 ```
 
 ## License
 
-[Apache-2.0](LICENSE). Copyright © 2026 Luis Llamas.
-
-Made by [Luis Llamas](https://www.luisllamas.es).
+Apache License 2.0. Made by [Luis Llamas](https://www.luisllamas.es). The faces are drawn from geometry by the library; no images are included or needed.
